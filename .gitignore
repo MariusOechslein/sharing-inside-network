@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# SSL certificates (auto-generated, contain private key)
+cert.pem
+key.pem
+.cert_ip
+
+# Smart Transfer session state
+progress.json

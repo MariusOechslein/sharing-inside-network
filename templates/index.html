@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WiFi Share</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f2f2f7;
+      color: #1c1c1e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #fff;
+      padding: 16px 20px;
+      border-bottom: 1px solid #e5e5ea;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #e5e5ea;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 500;
+      color: #8e8e93;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      color: #007aff;
+      border-bottom-color: #007aff;
+    }
+
+    .panel { display: none; padding: 20px; }
+    .panel.active { display: block; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #8e8e93;
+      margin-bottom: 12px;
+    }
+
+    /* Destination selector */
+    .dest-options { display: flex; flex-direction: column; gap: 10px; }
+
+    .dest-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid #e5e5ea;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .dest-option.selected { border-color: #007aff; background: #f0f7ff; }
+
+    .dest-option input[type="radio"] { accent-color: #007aff; width: 18px; height: 18px; }
+
+    .dest-option-label { font-size: 15px; font-weight: 500; }
+    .dest-option-sub { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+
+    .path-input {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1.5px solid #e5e5ea;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: "SF Mono", monospace;
+      background: #f9f9f9;
+      color: #1c1c1e;
+      outline: none;
+    }
+
+    .path-input:focus { border-color: #007aff; background: #fff; }
+
+    select.volume-select {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1.5px solid #e5e5ea;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #f9f9f9;
+      color: #1c1c1e;
+      outline: none;
+    }
+
+    /* Buttons */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn:active { opacity: 0.75; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary { background: #007aff; color: #fff; }
+    .btn-secondary { background: #e5e5ea; color: #1c1c1e; }
+    .btn-success { background: #34c759; color: #fff; }
+    .btn-danger { background: #ff3b30; color: #fff; }
+    .btn-smart { background: #5856d6; color: #fff; }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-row .btn { margin-bottom: 0; }
+
+    /* Mode selection */
+    .mode-buttons { display: flex; gap: 10px; margin-bottom: 0; }
+    .mode-buttons .btn { flex: 1; }
+
+    /* Progress */
+    .progress-wrap { margin-top: 12px; display: none; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #8e8e93;
+      margin-bottom: 4px;
+    }
+
+    .progress-bar-track {
+      height: 8px;
+      background: #e5e5ea;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: #007aff;
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.2s;
+    }
+
+    /* Review mode */
+
+    .review-media-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 55vh;
+      margin-bottom: 12px;
+    }
+
+    .review-media-wrap img,
+    .review-media-wrap video {
+      max-width: 100%;
+      max-height: 55vh;
+      object-fit: contain;
+      display: block;
+    }
+
+    .review-counter {
+      text-align: center;
+      font-size: 13px;
+      color: #8e8e93;
+      margin-bottom: 12px;
+    }
+
+    /* Log */
+    .log { margin-top: 12px; display: none; }
+    .log-entry {
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f2f2f7;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .log-entry:last-child { border-bottom: none; }
+    .log-icon { font-size: 15px; }
+
+    /* Download grid */
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-top: 12px;
+    }
+
+    .file-thumb {
+      aspect-ratio: 1;
+      background: #e5e5ea;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .file-thumb img,
+    .file-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-thumb .video-badge {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .file-thumb .thumb-check {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.85);
+      background: rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #fff;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .file-thumb.selected .thumb-check {
+      background: #007aff;
+      border-color: #007aff;
+    }
+
+    .file-thumb.selected::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 3px solid #007aff;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    .dl-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0 10px;
+      gap: 10px;
+    }
+
+    .dl-select-all-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .dl-select-all-label input { accent-color: #007aff; width: 16px; height: 16px; }
+
+    .dl-selected-count {
+      font-size: 13px;
+      color: #8e8e93;
+      flex: 1;
+      text-align: center;
+    }
+
+    .dl-save-progress {
+      display: none;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #8e8e93;
+      text-align: center;
+    }
+
+    /* Lightbox */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #lightbox.open { display: flex; }
+
+    #lightbox-media { max-width: 100%; max-height: 75vh; border-radius: 8px; }
+
+    #lightbox-name {
+      color: #fff;
+      font-size: 14px;
+      margin-top: 12px;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    #lightbox-hint {
+      color: #8e8e93;
+      font-size: 12px;
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    #lightbox-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #8e8e93;
+      padding: 40px 0;
+      font-size: 15px;
+    }
+
+    .hidden { display: none !important; }
+
+    .session-info-bar {
+      background: #f0eeff;
+      border: 1px solid #c9c5f5;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #5856d6;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .loading-overlay {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      background: #f9f9f9;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 14px;
+      color: #8e8e93;
+    }
+    .loading-overlay.visible { display: block; }
+    .loading-spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #e5e5ea;
+      border-top-color: #007aff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .session-status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #f0eeff;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #5856d6;
+    }
+
+    .session-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .session-reset-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: #ff3b30;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      white-space: nowrap;
+    }
+
+    .duplicate-badge {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(255, 149, 0, 0.9);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-align: center;
+      z-index: 10;
+    }
+    .duplicate-badge.visible { display: block; }
+
+    /* Upload progress overall bar */
+    #overall-progress-wrap { display: none; margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+<header>WiFi Share</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('upload')">Upload</div>
+  <div class="tab" onclick="switchTab('download')">Download</div>
+</div>
+
+<!-- ===== UPLOAD PANEL ===== -->
+<div class="panel active" id="panel-upload">
+
+  <!-- Review mode panel -->
+  <div class="card hidden" id="review-panel">
+    <div class="card-title">Review</div>
+    <div class="review-counter" id="review-counter"></div>
+    <div class="review-media-wrap" id="review-media-wrap">
+      <div class="duplicate-badge" id="review-duplicate-badge">⚠️ Already uploaded — will not upload again</div>
+    </div>
+    <div class="progress-wrap" id="review-progress-wrap">
+      <div class="progress-label">
+        <span id="review-file-label">Uploading...</span>
+        <span id="review-file-pct">0%</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="review-file-bar"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-success" id="btn-upload-this" onclick="reviewDecision('upload')">Upload</button>
+      <button class="btn btn-danger" id="btn-skip-this" onclick="reviewDecision('skip')">Skip</button>
+    </div>
+    <div class="session-info-bar hidden" id="session-info-bar"></div>
+  </div>
+
+  <!-- Destination -->
+  <div class="card">
+    <div class="card-title">Save to</div>
+    <div class="dest-options">
+
+      <label class="dest-option selected" id="opt-external">
+        <input type="radio" name="dest" value="external" checked onchange="onDestChange()" />
+        <div>
+          <div class="dest-option-label">External Hard Drive</div>
+          <div class="dest-option-sub">Mounted drive on this Mac</div>
+        </div>
+      </label>
+      <select class="volume-select" id="volume-select" onchange="onVolumeSelect()">
+        <option value="">Loading drives...</option>
+      </select>
+      <input type="text" class="path-input hidden" id="external-custom-input"
+             placeholder="/Volumes/MyDrive/Photos" oninput="syncDest()" />
+
+      <label class="dest-option" id="opt-macbook">
+        <input type="radio" name="dest" value="macbook" onchange="onDestChange()" />
+        <div>
+          <div class="dest-option-label">MacBook Folder</div>
+          <div class="dest-option-sub">~/iPhone_Uploads</div>
+        </div>
+      </label>
+      <input type="text" class="path-input hidden" id="macbook-path-input"
+             placeholder="~/iPhone_Uploads" oninput="syncDest()" />
+
+      <label class="dest-option" id="opt-custom">
+        <input type="radio" name="dest" value="custom" onchange="onDestChange()" />
+        <div>
+          <div class="dest-option-label">Custom Path</div>
+          <div class="dest-option-sub">Enter any folder path</div>
+        </div>
+      </label>
+      <input type="text" class="path-input hidden" id="custom-path-input"
+             placeholder="/path/to/folder" oninput="syncDest()" />
+
+    </div>
+  </div>
+
+  <!-- Upload mode -->
+  <div class="card" id="upload-main-card">
+    <div class="card-title">Select & Upload</div>
+    <input type="file" id="file-input" accept="image/*,video/*" multiple
+           style="display:none" onchange="onFilesSelected()" />
+
+    <div class="mode-buttons">
+      <button class="btn btn-primary" onclick="document.getElementById('file-input').click(); pendingMode='quick'">
+        Quick Upload
+      </button>
+      <button class="btn btn-secondary" onclick="document.getElementById('file-input').click(); pendingMode='review'">
+        Review &amp; Upload
+      </button>
+    </div>
+    <button class="btn btn-smart" style="margin-top:10px"
+            onclick="document.getElementById('file-input').click(); pendingMode='smart'">
+      Smart Transfer
+    </button>
+    <div class="session-status hidden" id="smart-session-status">
+      <div class="session-status-row">
+        <span id="smart-session-text"></span>
+        <button class="session-reset-btn" onclick="resetSession()">Reset Session</button>
+      </div>
+    </div>
+
+    <div class="loading-overlay" id="loading-overlay">
+      <span class="loading-spinner"></span>
+      <span id="loading-text">Loading files…</span>
+    </div>
+
+    <div id="overall-progress-wrap">
+      <div class="progress-label">
+        <span id="overall-label">Overall</span>
+        <span id="overall-pct">0%</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="overall-bar"></div>
+      </div>
+    </div>
+
+    <div class="log" id="upload-log"></div>
+  </div>
+
+
+</div>
+
+<!-- ===== DOWNLOAD PANEL ===== -->
+<div class="panel" id="panel-download">
+
+  <div class="card">
+    <div class="card-title">Browse from</div>
+    <div class="dest-options">
+
+      <label class="dest-option selected" id="dl-opt-external">
+        <input type="radio" name="dl-dest" value="external" checked onchange="onDlDestChange()" />
+        <div>
+          <div class="dest-option-label">External Hard Drive</div>
+        </div>
+      </label>
+      <select class="volume-select" id="dl-volume-select" onchange="onDlVolumeSelect()">
+        <option value="">Loading drives...</option>
+      </select>
+      <input type="text" class="path-input hidden" id="dl-external-custom" placeholder="/Volumes/MyDrive/Photos" />
+
+      <label class="dest-option" id="dl-opt-macbook">
+        <input type="radio" name="dl-dest" value="macbook" onchange="onDlDestChange()" />
+        <div>
+          <div class="dest-option-label">MacBook Folder</div>
+        </div>
+      </label>
+      <input type="text" class="path-input hidden" id="dl-macbook-path" placeholder="~/iPhone_Uploads" />
+
+      <label class="dest-option" id="dl-opt-custom">
+        <input type="radio" name="dl-dest" value="custom" onchange="onDlDestChange()" />
+        <div>
+          <div class="dest-option-label">Custom Path</div>
+        </div>
+      </label>
+      <input type="text" class="path-input hidden" id="dl-custom-path" placeholder="/path/to/folder" />
+
+    </div>
+    <button class="btn btn-primary" style="margin-top:14px" onclick="loadFiles()">Browse Files</button>
+  </div>
+
+  <div class="card" id="dl-results" style="display:none">
+    <div class="card-title" id="dl-results-title">Files</div>
+    <div class="dl-toolbar" id="dl-toolbar">
+      <label class="dl-select-all-label">
+        <input type="checkbox" id="dl-select-all-cb" onchange="toggleSelectAll(this.checked)" />
+        Select All
+      </label>
+      <span class="dl-selected-count" id="dl-selected-count">0 selected</span>
+    </div>
+    <div class="file-grid" id="file-grid"></div>
+    <button class="btn btn-primary" id="dl-save-btn" style="margin-top:12px" onclick="saveSelectedToCamera()" disabled>
+      Save to Camera Roll
+    </button>
+    <div class="dl-save-progress" id="dl-save-progress"></div>
+  </div>
+
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <button id="lightbox-close" onclick="closeLightbox()">✕</button>
+  <div id="lightbox-content"></div>
+  <div id="lightbox-name"></div>
+  <div id="lightbox-hint"></div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let pendingMode = 'quick';
+let reviewFiles = [];
+let reviewIndex = 0;
+let reviewUploadedCount = 0;
+let reviewSkippedCount = 0;
+let activeUploads = 0;
+let reviewDuplicates = new Set();
+let isSmartTransfer = false;
+let sessionDecided = new Set();
+
+const DEFAULT_MACBOOK = '~/iPhone_Uploads';
+
+// ─── Tabs ────────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (name === 'upload' && i === 0) || (name === 'download' && i === 1));
+  });
+  document.getElementById('panel-upload').classList.toggle('active', name === 'upload');
+  document.getElementById('panel-download').classList.toggle('active', name === 'download');
+}
+
+// ─── Volumes ─────────────────────────────────────────────────────────────────
+async function loadVolumes() {
+  const res = await fetch('/volumes');
+  const data = await res.json();
+  const vols = data.volumes;
+
+  ['volume-select', 'dl-volume-select'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    if (vols.length === 0) {
+      sel.innerHTML = '<option value="">No external drives found</option>';
+    } else {
+      vols.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        sel.appendChild(opt);
+      });
+      // Add "custom" option
+      const custom = document.createElement('option');
+      custom.value = '__custom__';
+      custom.textContent = 'Enter path manually…';
+      sel.appendChild(custom);
+    }
+  });
+
+  syncDest();
+  syncDlDest();
+}
+
+// ─── Upload destination ───────────────────────────────────────────────────────
+function onDestChange() {
+  const val = document.querySelector('input[name="dest"]:checked').value;
+  ['opt-external','opt-macbook','opt-custom'].forEach(id =>
+    document.getElementById(id).classList.remove('selected'));
+
+  document.getElementById('volume-select').classList.add('hidden');
+  document.getElementById('external-custom-input').classList.add('hidden');
+  document.getElementById('macbook-path-input').classList.add('hidden');
+  document.getElementById('custom-path-input').classList.add('hidden');
+
+  if (val === 'external') {
+    document.getElementById('opt-external').classList.add('selected');
+    document.getElementById('volume-select').classList.remove('hidden');
+    const sel = document.getElementById('volume-select');
+    if (sel.value === '__custom__') {
+      document.getElementById('external-custom-input').classList.remove('hidden');
+    }
+  } else if (val === 'macbook') {
+    document.getElementById('opt-macbook').classList.add('selected');
+    document.getElementById('macbook-path-input').classList.remove('hidden');
+    if (!document.getElementById('macbook-path-input').value) {
+      document.getElementById('macbook-path-input').value = DEFAULT_MACBOOK;
+    }
+  } else {
+    document.getElementById('opt-custom').classList.add('selected');
+    document.getElementById('custom-path-input').classList.remove('hidden');
+  }
+}
+
+function onVolumeSelect() {
+  const sel = document.getElementById('volume-select');
+  const customInput = document.getElementById('external-custom-input');
+  if (sel.value === '__custom__') {
+    customInput.classList.remove('hidden');
+  } else {
+    customInput.classList.add('hidden');
+  }
+}
+
+function syncDest() {} // placeholder, dest resolved at upload time
+
+function getUploadDest() {
+  const val = document.querySelector('input[name="dest"]:checked').value;
+  if (val === 'external') {
+    const sel = document.getElementById('volume-select');
+    if (sel.value === '__custom__') {
+      return document.getElementById('external-custom-input').value.trim();
+    }
+    return sel.value;
+  } else if (val === 'macbook') {
+    const v = document.getElementById('macbook-path-input').value.trim();
+    return v || DEFAULT_MACBOOK;
+  } else {
+    return document.getElementById('custom-path-input').value.trim();
+  }
+}
+
+// ─── File selection ───────────────────────────────────────────────────────────
+function onFilesSelected() {
+  const input = document.getElementById('file-input');
+  const files = Array.from(input.files);
+  if (!files.length) return;
+
+  // Reset log
+  const log = document.getElementById('upload-log');
+  log.style.display = 'none';
+  log.innerHTML = '';
+
+  // Show loading feedback immediately
+  const overlay = document.getElementById('loading-overlay');
+  const loadingText = document.getElementById('loading-text');
+  overlay.classList.add('visible');
+  loadingText.textContent = `Loading ${files.length} file${files.length !== 1 ? 's' : ''}…`;
+
+  // Reset input so same files can be selected again if needed
+  input.value = '';
+
+  // Defer processing so the UI can repaint first
+  setTimeout(() => {
+    if (pendingMode === 'quick') {
+      startQuickUpload(files).finally(() => overlay.classList.remove('visible'));
+    } else if (pendingMode === 'smart') {
+      startSmartTransfer(files).finally(() => overlay.classList.remove('visible'));
+    } else {
+      overlay.classList.remove('visible');
+      startReview(files);
+    }
+  }, 50);
+}
+
+// ─── Session helpers ──────────────────────────────────────────────────────────
+async function fetchSession() {
+  const res = await fetch('/session');
+  return await res.json();
+}
+
+async function recordDecision(filename, decision) {
+  try {
+    await fetch('/session/record', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename, decision })
+    });
+  } catch {}
+}
+
+async function resetSession() {
+  if (!confirm('Reset session? All progress will be lost.')) return;
+  const session = await fetch('/session/reset', { method: 'POST' }).then(r => r.json());
+  sessionDecided = new Set();
+  updateSessionStatusUI(session);
+}
+
+function updateSessionStatusUI(session) {
+  const statusEl = document.getElementById('smart-session-status');
+  const textEl = document.getElementById('smart-session-text');
+  if (!session.started) {
+    statusEl.classList.add('hidden');
+    return;
+  }
+  const date = new Date(session.started).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  textEl.textContent = `Session from ${date} · ${session.uploaded.length} uploaded · ${session.skipped.length} skipped`;
+  statusEl.classList.remove('hidden');
+}
+
+async function loadSessionStatus() {
+  const session = await fetchSession();
+  updateSessionStatusUI(session);
+}
+
+// ─── Duplicate check ──────────────────────────────────────────────────────────
+async function checkDuplicates(files, dest) {
+  try {
+    const res = await fetch('/check-duplicates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        destination: dest,
+        files: files.map(f => ({ name: f.name, size: f.size }))
+      })
+    });
+    const data = await res.json();
+    return new Set(data.duplicates);
+  } catch {
+    return new Set();
+  }
+}
+
+// ─── Quick Upload ─────────────────────────────────────────────────────────────
+async function startQuickUpload(files) {
+  const dest = getUploadDest();
+  if (!dest) { alert('Please choose a destination first.'); return; }
+
+  const overallWrap = document.getElementById('overall-progress-wrap');
+  const overallBar = document.getElementById('overall-bar');
+  const overallPct = document.getElementById('overall-pct');
+  const overallLabel = document.getElementById('overall-label');
+  const log = document.getElementById('upload-log');
+
+  document.getElementById('loading-text').textContent = 'Checking for duplicates…';
+  const duplicates = await checkDuplicates(files, dest);
+
+  overallWrap.style.display = 'block';
+  log.style.display = 'block';
+  overallLabel.textContent = `0 / ${files.length} files`;
+  overallBar.style.width = '0%';
+  overallPct.textContent = '0%';
+
+  let done = 0;
+  for (const file of files) {
+    if (duplicates.has(file.name)) {
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-icon">⏭</span> ${file.name} — already uploaded, skipped`;
+      log.prepend(entry);
+    } else {
+      await uploadFile(file, dest, null, null, (entry) => log.prepend(entry));
+    }
+    done++;
+    const pct = Math.round((done / files.length) * 100);
+    overallBar.style.width = pct + '%';
+    overallPct.textContent = pct + '%';
+    overallLabel.textContent = `${done} / ${files.length} files`;
+  }
+}
+
+function uploadFile(file, dest, progressBar, progressPct, onLog) {
+  return new Promise((resolve) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('destination', dest);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/upload');
+
+    if (progressBar) {
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          progressBar.style.width = pct + '%';
+          if (progressPct) progressPct.textContent = pct + '%';
+        }
+      });
+    }
+
+    xhr.addEventListener('load', () => {
+      if (onLog) {
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        if (xhr.status === 200) {
+          const data = JSON.parse(xhr.responseText);
+          entry.innerHTML = `<span class="log-icon">✅</span> ${data.filename}`;
+        } else {
+          entry.innerHTML = `<span class="log-icon">❌</span> ${file.name} — failed`;
+        }
+        onLog(entry);
+      }
+      resolve();
+    });
+
+    xhr.addEventListener('error', () => {
+      if (onLog) {
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `<span class="log-icon">❌</span> ${file.name} — network error`;
+        onLog(entry);
+      }
+      resolve();
+    });
+
+    xhr.send(formData);
+  });
+}
+
+// ─── Review mode ──────────────────────────────────────────────────────────────
+async function startReview(files) {
+  reviewFiles = files;
+  reviewIndex = 0;
+  reviewUploadedCount = 0;
+  reviewSkippedCount = 0;
+  activeUploads = 0;
+  reviewDuplicates = new Set();
+
+  document.getElementById('upload-main-card').classList.add('hidden');
+  document.getElementById('review-panel').classList.remove('hidden');
+  document.getElementById('overall-progress-wrap').style.display = 'none';
+
+  const dest = getUploadDest();
+  if (dest) {
+    reviewDuplicates = await checkDuplicates(files, dest);
+  }
+
+  showReviewFile();
+}
+
+async function startSmartTransfer(files) {
+  const dest = getUploadDest();
+  if (!dest) { alert('Please choose a destination first.'); return; }
+
+  // Load or create session
+  document.getElementById('loading-text').textContent = 'Loading session…';
+  let session = await fetchSession();
+  if (!session.started) {
+    session = await fetch('/session/reset', { method: 'POST' }).then(r => r.json());
+  }
+
+  // Build set of already-decided filenames
+  sessionDecided = new Set([...session.uploaded, ...session.skipped]);
+
+  // Check files already on disk
+  document.getElementById('loading-text').textContent = 'Checking for already uploaded files…';
+  const duplicates = await checkDuplicates(files, dest);
+
+  // Filter to only undecided + not on disk
+  const alreadyHandled = new Set([...sessionDecided, ...duplicates]);
+  const toReview = files.filter(f => !alreadyHandled.has(f.name));
+  const skippedCount = files.length - toReview.length;
+
+  // Update session status UI
+  updateSessionStatusUI(session);
+
+  // Start review with filtered files
+  isSmartTransfer = true;
+  reviewFiles = toReview;
+  reviewIndex = 0;
+  reviewUploadedCount = 0;
+  reviewSkippedCount = 0;
+  activeUploads = 0;
+  reviewDuplicates = new Set(); // not needed in smart mode (already filtered)
+
+  document.getElementById('upload-main-card').classList.add('hidden');
+  document.getElementById('review-panel').classList.remove('hidden');
+  document.getElementById('overall-progress-wrap').style.display = 'none';
+
+  // Show session info bar
+  const date = new Date(session.started).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const bar = document.getElementById('session-info-bar');
+  bar.textContent = `Smart Transfer · Session from ${date} · ${session.uploaded.length} uploaded · ${session.skipped.length} skipped · ${skippedCount} already handled · ${toReview.length} to review`;
+  bar.classList.remove('hidden');
+
+  if (toReview.length === 0) {
+    finishReview();
+  } else {
+    showReviewFile();
+  }
+}
+
+function showFileError(filename, wrap) {
+  // Clear media, show error message, disable Upload, keep Skip enabled
+  const badge = document.getElementById('review-duplicate-badge');
+  wrap.innerHTML = '';
+  wrap.appendChild(badge);
+  badge.classList.remove('visible');
+
+  const msg = document.createElement('div');
+  msg.style.cssText = 'padding:30px;text-align:center;color:#fff;width:100%';
+  msg.innerHTML = `
+    <div style="font-size:36px;margin-bottom:10px">⚠️</div>
+    <div style="font-size:15px;font-weight:600">Could not load file</div>
+    <div style="font-size:12px;color:#8e8e93;margin-top:6px;word-break:break-all">${filename}</div>
+    <div style="font-size:12px;color:#8e8e93;margin-top:4px">Tap Skip to continue</div>`;
+  wrap.appendChild(msg);
+
+  document.getElementById('btn-upload-this').disabled = true;
+  document.getElementById('btn-skip-this').disabled = false;
+}
+
+function isVideoFile(file) {
+  if (file.type.startsWith('video/')) return true;
+  return /\.(mp4|mov|avi|mkv|m4v|hevc)$/i.test(file.name);
+}
+
+function showReviewFile() {
+  if (reviewIndex >= reviewFiles.length) {
+    finishReview();
+    return;
+  }
+
+  const file = reviewFiles[reviewIndex];
+  const counter = document.getElementById('review-counter');
+  counter.textContent = `${reviewIndex + 1} of ${reviewFiles.length}`;
+
+  const wrap = document.getElementById('review-media-wrap');
+  const badge = document.getElementById('review-duplicate-badge');
+  wrap.innerHTML = '';
+  wrap.appendChild(badge);
+
+  // Hide progress bar between files
+  document.getElementById('review-progress-wrap').style.display = 'none';
+  document.getElementById('review-file-bar').style.width = '0%';
+  document.getElementById('review-file-pct').textContent = '0%';
+
+  // Show duplicate badge if needed
+  if (reviewDuplicates.has(file.name)) {
+    badge.classList.add('visible');
+  } else {
+    badge.classList.remove('visible');
+  }
+
+  try {
+    const url = URL.createObjectURL(file);
+
+    if (isVideoFile(file)) {
+      const video = document.createElement('video');
+      video.src = url;
+      video.controls = true;
+      video.autoplay = false;
+      video.style.maxWidth = '100%';
+      video.style.maxHeight = '55vh';
+      video.onerror = () => showFileError(file.name, wrap);
+      video.load();
+      wrap.appendChild(video);
+    } else {
+      const img = document.createElement('img');
+      img.src = url;
+      img.style.maxWidth = '100%';
+      img.style.maxHeight = '55vh';
+      img.style.objectFit = 'contain';
+      img.onerror = () => showFileError(file.name, wrap);
+      wrap.appendChild(img);
+    }
+
+    // Enable both buttons — error handler will disable Upload if needed
+    document.getElementById('btn-upload-this').disabled = false;
+    document.getElementById('btn-skip-this').disabled = false;
+
+  } catch (e) {
+    showFileError(file.name, wrap);
+  }
+}
+
+async function reviewDecision(decision) {
+  // Disable buttons while processing
+  document.getElementById('btn-upload-this').disabled = true;
+  document.getElementById('btn-skip-this').disabled = true;
+
+  const file = reviewFiles[reviewIndex];
+  reviewIndex++;
+
+  if (decision === 'upload') {
+    if (reviewDuplicates.has(file.name)) {
+      reviewSkippedCount++;
+      showReviewFile();
+      return;
+    }
+
+    const dest = getUploadDest();
+    if (!dest) { alert('Please choose a destination first.'); return; }
+
+    // Show progress for this file
+    const progressWrap = document.getElementById('review-progress-wrap');
+    const progressBar = document.getElementById('review-file-bar');
+    const progressPct = document.getElementById('review-file-pct');
+    const progressLabel = document.getElementById('review-file-label');
+
+    progressWrap.style.display = 'block';
+    progressLabel.textContent = file.name;
+    progressBar.style.width = '0%';
+    progressPct.textContent = '0%';
+
+    // Move to next file immediately (non-blocking upload in background)
+    const uploadPromise = uploadFile(file, dest, progressBar, progressPct, (entry) => {
+      const log = document.getElementById('upload-log');
+      log.style.display = 'block';
+      log.prepend(entry);
+    });
+
+    reviewUploadedCount++;
+    if (isSmartTransfer) recordDecision(file.name, 'upload');
+
+    // Show next file — don't wait for upload to finish
+    showReviewFile();
+
+    // Upload runs in background
+    uploadPromise.then(() => {});
+
+  } else {
+    reviewSkippedCount++;
+    if (isSmartTransfer) recordDecision(file.name, 'skip');
+    showReviewFile();
+  }
+}
+
+function finishReview() {
+  const smartNote = isSmartTransfer ? '<div style="font-size:12px;color:#c9c5f5;margin-top:4px">Progress saved — resume anytime</div>' : '';
+  const wrap = document.getElementById('review-media-wrap');
+  wrap.innerHTML = `
+    <div style="padding:30px;text-align:center;color:#fff;width:100%">
+      <div style="font-size:40px;margin-bottom:10px">✅</div>
+      <div style="font-size:16px;font-weight:600">Review complete</div>
+      <div style="font-size:13px;color:#8e8e93;margin-top:6px">
+        ${reviewUploadedCount} uploading · ${reviewSkippedCount} skipped
+      </div>
+      ${smartNote}
+    </div>`;
+
+  document.getElementById('review-counter').textContent = 'Done';
+  document.getElementById('btn-upload-this').style.display = 'none';
+  document.getElementById('btn-skip-this').style.display = 'none';
+
+  // Show a "Back" button
+  const btnRow = document.querySelector('#review-panel .btn-row');
+  const backBtn = document.createElement('button');
+  backBtn.className = 'btn btn-secondary';
+  backBtn.textContent = 'Back';
+  backBtn.style.width = '100%';
+  backBtn.onclick = () => {
+    document.getElementById('review-panel').classList.add('hidden');
+    document.getElementById('upload-main-card').classList.remove('hidden');
+    document.getElementById('btn-upload-this').style.display = '';
+    document.getElementById('btn-skip-this').style.display = '';
+    document.getElementById('session-info-bar').classList.add('hidden');
+    btnRow.removeChild(backBtn);
+    document.getElementById('review-media-wrap').innerHTML = '';
+    document.getElementById('review-counter').textContent = '';
+    document.getElementById('review-progress-wrap').style.display = 'none';
+    isSmartTransfer = false;
+    loadSessionStatus(); // refresh session status display
+  };
+  btnRow.appendChild(backBtn);
+}
+
+// ─── Download destination ─────────────────────────────────────────────────────
+function onDlDestChange() {
+  const val = document.querySelector('input[name="dl-dest"]:checked').value;
+  ['dl-opt-external','dl-opt-macbook','dl-opt-custom'].forEach(id =>
+    document.getElementById(id).classList.remove('selected'));
+
+  document.getElementById('dl-volume-select').classList.add('hidden');
+  document.getElementById('dl-external-custom').classList.add('hidden');
+  document.getElementById('dl-macbook-path').classList.add('hidden');
+  document.getElementById('dl-custom-path').classList.add('hidden');
+
+  if (val === 'external') {
+    document.getElementById('dl-opt-external').classList.add('selected');
+    document.getElementById('dl-volume-select').classList.remove('hidden');
+    if (document.getElementById('dl-volume-select').value === '__custom__') {
+      document.getElementById('dl-external-custom').classList.remove('hidden');
+    }
+  } else if (val === 'macbook') {
+    document.getElementById('dl-opt-macbook').classList.add('selected');
+    document.getElementById('dl-macbook-path').classList.remove('hidden');
+    if (!document.getElementById('dl-macbook-path').value) {
+      document.getElementById('dl-macbook-path').value = DEFAULT_MACBOOK;
+    }
+  } else {
+    document.getElementById('dl-opt-custom').classList.add('selected');
+    document.getElementById('dl-custom-path').classList.remove('hidden');
+  }
+}
+
+function onDlVolumeSelect() {
+  const sel = document.getElementById('dl-volume-select');
+  if (sel.value === '__custom__') {
+    document.getElementById('dl-external-custom').classList.remove('hidden');
+  } else {
+    document.getElementById('dl-external-custom').classList.add('hidden');
+  }
+}
+
+function syncDlDest() {}
+
+function getDlPath() {
+  const val = document.querySelector('input[name="dl-dest"]:checked').value;
+  if (val === 'external') {
+    const sel = document.getElementById('dl-volume-select');
+    if (sel.value === '__custom__') return document.getElementById('dl-external-custom').value.trim();
+    return sel.value;
+  } else if (val === 'macbook') {
+    return document.getElementById('dl-macbook-path').value.trim() || DEFAULT_MACBOOK;
+  } else {
+    return document.getElementById('dl-custom-path').value.trim();
+  }
+}
+
+// ─── Browse & Download ────────────────────────────────────────────────────────
+// selected files map: path → file object
+let selectedFiles = new Map();
+
+function updateDlToolbar(totalCount) {
+  const count = selectedFiles.size;
+  document.getElementById('dl-selected-count').textContent =
+    count === 0 ? '0 selected' : `${count} of ${totalCount} selected`;
+  const saveBtn = document.getElementById('dl-save-btn');
+  saveBtn.disabled = count === 0;
+  saveBtn.textContent = count > 0 ? `Save ${count} to Camera Roll` : 'Save to Camera Roll';
+  document.getElementById('dl-select-all-cb').checked = count === totalCount && totalCount > 0;
+}
+
+function toggleThumb(thumb, file, totalCount) {
+  if (selectedFiles.has(file.path)) {
+    selectedFiles.delete(file.path);
+    thumb.classList.remove('selected');
+    thumb.querySelector('.thumb-check').textContent = '';
+  } else {
+    selectedFiles.set(file.path, file);
+    thumb.classList.add('selected');
+    thumb.querySelector('.thumb-check').textContent = '✓';
+  }
+  updateDlToolbar(totalCount);
+}
+
+function toggleSelectAll(checked) {
+  document.querySelectorAll('.file-thumb').forEach(thumb => {
+    const file = thumb._file;
+    if (!file) return;
+    if (checked) {
+      selectedFiles.set(file.path, file);
+      thumb.classList.add('selected');
+      thumb.querySelector('.thumb-check').textContent = '✓';
+    } else {
+      selectedFiles.delete(file.path);
+      thumb.classList.remove('selected');
+      thumb.querySelector('.thumb-check').textContent = '';
+    }
+  });
+  updateDlToolbar(document.querySelectorAll('.file-thumb').length);
+}
+
+async function saveSelectedToCamera() {
+  const files = [...selectedFiles.values()];
+  if (!files.length) return;
+
+  if (!navigator.share) {
+    alert('Web Share API not supported. Please use Safari on iOS.');
+    return;
+  }
+
+  const saveBtn = document.getElementById('dl-save-btn');
+  const progress = document.getElementById('dl-save-progress');
+  saveBtn.disabled = true;
+  progress.style.display = 'block';
+
+  const BATCH = 20;
+  const batches = [];
+  for (let i = 0; i < files.length; i += BATCH) {
+    batches.push(files.slice(i, i + BATCH));
+  }
+
+  for (let b = 0; b < batches.length; b++) {
+    const batch = batches[b];
+    const batchLabel = batches.length > 1 ? ` (batch ${b + 1}/${batches.length})` : '';
+
+    // Fetch blobs
+    const blobs = [];
+    for (let i = 0; i < batch.length; i++) {
+      progress.textContent = `Fetching ${b * BATCH + i + 1} / ${files.length}…`;
+      const res = await fetch(`/download?path=${encodeURIComponent(batch[i].path)}`);
+      const blob = await res.blob();
+      blobs.push(new File([blob], batch[i].name, { type: blob.type }));
+    }
+
+    progress.textContent = `Opening share sheet${batchLabel}…`;
+
+    if (!navigator.canShare || !navigator.canShare({ files: blobs })) {
+      alert('Sharing not supported on this device/browser.');
+      break;
+    }
+
+    try {
+      await navigator.share({ files: blobs });
+    } catch (e) {
+      if (e.name === 'AbortError') break; // user cancelled
+      alert('Share failed: ' + e.message);
+      break;
+    }
+  }
+
+  progress.style.display = 'none';
+  saveBtn.disabled = false;
+  saveBtn.textContent = `Save ${selectedFiles.size} to Camera Roll`;
+}
+
+async function loadFiles() {
+  const path = getDlPath();
+  if (!path) { alert('Please choose a source first.'); return; }
+
+  const res = await fetch(`/files?path=${encodeURIComponent(path)}`);
+  if (!res.ok) {
+    const err = await res.json();
+    alert('Error: ' + err.detail);
+    return;
+  }
+
+  const data = await res.json();
+  const grid = document.getElementById('file-grid');
+  const resultsCard = document.getElementById('dl-results');
+  const title = document.getElementById('dl-results-title');
+
+  // Reset selection
+  selectedFiles = new Map();
+  grid.innerHTML = '';
+  resultsCard.style.display = 'block';
+  title.textContent = `${data.files.length} file${data.files.length !== 1 ? 's' : ''} in ${path}`;
+  updateDlToolbar(data.files.length);
+
+  if (data.files.length === 0) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No images or videos found</div>';
+    return;
+  }
+
+  const totalCount = data.files.length;
+  data.files.forEach(file => {
+    const thumb = document.createElement('div');
+    thumb.className = 'file-thumb';
+    thumb._file = file;
+
+    // Checkbox indicator
+    const check = document.createElement('div');
+    check.className = 'thumb-check';
+    thumb.appendChild(check);
+
+    thumb.onclick = () => toggleThumb(thumb, file, totalCount);
+
+    const isVideo = /\.(mp4|mov|avi|mkv|m4v)$/i.test(file.name);
+    const mediaUrl = `/download?path=${encodeURIComponent(file.path)}`;
+
+    if (isVideo) {
+      const video = document.createElement('video');
+      video.src = mediaUrl;
+      video.preload = 'metadata';
+      thumb.appendChild(video);
+      const badge = document.createElement('div');
+      badge.className = 'video-badge';
+      badge.textContent = '▶ Video';
+      thumb.appendChild(badge);
+    } else {
+      const img = document.createElement('img');
+      img.src = mediaUrl;
+      img.loading = 'lazy';
+      thumb.appendChild(img);
+    }
+
+    grid.appendChild(thumb);
+  });
+}
+
+// ─── Lightbox ─────────────────────────────────────────────────────────────────
+function openLightbox(file) {
+  const isVideo = /\.(mp4|mov|avi|mkv|m4v)$/i.test(file.name);
+  const mediaUrl = `/download?path=${encodeURIComponent(file.path)}`;
+  const content = document.getElementById('lightbox-content');
+  content.innerHTML = '';
+
+  if (isVideo) {
+    const video = document.createElement('video');
+    video.src = mediaUrl;
+    video.controls = true;
+    video.id = 'lightbox-media';
+    content.appendChild(video);
+    document.getElementById('lightbox-hint').textContent =
+      'Use the video controls to save to Camera Roll';
+  } else {
+    const img = document.createElement('img');
+    img.src = mediaUrl;
+    img.id = 'lightbox-media';
+    content.appendChild(img);
+    document.getElementById('lightbox-hint').textContent =
+      'Long-press the image → Add to Photos';
+  }
+
+  document.getElementById('lightbox-name').textContent = file.name;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.getElementById('lightbox-content').innerHTML = '';
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadVolumes();
+loadSessionStatus();
+
+// Init dest UI
+onDestChange();
+onDlDestChange();
+</script>
+</body>
+</html>
